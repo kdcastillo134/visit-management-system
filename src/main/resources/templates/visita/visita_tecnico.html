@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{layout/base :: layout(~{::content})}">
+
+<th:block th:fragment="content">
+
+<div class="card p-4 mt-3">
+    <h2 class="mb-4">Visitas Asignadas</h2>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>Dirección</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr th:each="v : ${visitas}">
+                <td th:text="${v.cliente.nombre}"></td>
+
+                <td>
+                    <span th:id="'direccion-'+${v.id}" th:text="${v.cliente.direccion}"></span><br>
+                    <a th:href="'https://www.google.com/maps/search/?api=1&query=' 
+                                    + ${v.cliente.latitud} + ',' + ${v.cliente.longitud}"
+                       target="_blank">
+                        Ver ruta
+                    </a>
+                </td>
+
+                <td th:text="${v.fechaProgramada}"></td>
+                <td th:text="${v.horaProgramada}"></td>
+
+                <td>
+
+                    <!-- CAMPOS OCULTOS CHECK-IN -->
+                    <input type="hidden" th:id="'checkin-lat-'+${v.id}">
+                    <input type="hidden" th:id="'checkin-lng-'+${v.id}">
+                    <input type="hidden" th:id="'checkin-direccion-'+${v.id}">
+
+                    <!-- CAMPOS OCULTOS CHECK-OUT -->
+                    <input type="hidden" th:id="'checkout-lat-'+${v.id}">
+                    <input type="hidden" th:id="'checkout-lng-'+${v.id}">
+                    <input type="hidden" th:id="'checkout-direccion-'+${v.id}">
+
+                    <button class="btn btn-success btn-sm"
+                            th:disabled="${v.estado == 'En progreso' or v.estado == 'Completada'}"
+                            th:onclick="'registrarCheckin(' + ${v.id} + ')'">
+                        Check-in
+                    </button>
+
+                    <button class="btn btn-danger btn-sm"
+                            th:disabled="${v.estado != 'En progreso'}"
+                            th:onclick="'registrarCheckout(' + ${v.id} + ')'">
+                        Check-out
+                    </button>
+                    <a class="btn btn-primary btn-sm"
+                       th:if="${v.estado == 'Completada'}"
+                       th:href="@{/visitas-tecnicos/reportes/{visitaId}/ver(visitaId=${v.id})}"
+                       target="_blank">
+                        Ver Reporte
+                    </a>
+                    <button class="btn btn-info btn-sm"
+                        th:if="${v.estado == 'Completada'}"
+                        th:onclick="'enviarReporte(' + ${v.id} + ')'">
+                    Enviar Reporte
+                </button>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script th:src="'https://maps.googleapis.com/maps/api/js?key=' + ${apiKey} + '&libraries=places&callback=initMap'" async defer></script>
+
+<script>
+function registrarCheckin(visitaId) {
+  if (!navigator.geolocation) { alert("Geolocalización no soportada"); return; }
+
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+
+    // obtener dirección por geocoder usando Maps API
+    const geocoder = new google.maps.Geocoder();
+    const latlng = { lat: lat, lng: lng };
+
+    geocoder.geocode({ location: latlng }, (results, status) => {
+      let direccionTecnico = (status === "OK" && results[0]) ? results[0].formatted_address : "Ubicación no encontrada";
+
+      const hiddenId = "checkin-direccion-" + visitaId;
+      const hiddenLat = "checkin-lat-" + visitaId;
+      const hiddenLng = "checkin-lng-" + visitaId;
+
+      const hDir = document.getElementById(hiddenId);
+      const hLat = document.getElementById(hiddenLat);
+      const hLng = document.getElementById(hiddenLng);
+
+      if (hDir) hDir.value = direccionTecnico;
+      if (hLat) hLat.value = lat;
+      if (hLng) hLng.value = lng;
+
+      fetch(`/visitas-tecnicos/checkin/${visitaId}?lat=${lat}&lng=${lng}&direccion=${encodeURIComponent(direccionTecnico)}`, {
+        method: 'POST'
+      }).then(resp => {
+        if (resp.ok) location.reload();
+        else alert("Error al registrar check-in");
+      }).catch(e => { console.error(e); alert("Error de conexión"); });
+    });
+
+  }, (err) => { alert("No se pudo obtener la ubicación: " + err.message); }, { enableHighAccuracy: true });
+}
+
+function registrarCheckout(visitaId) {
+  if (!navigator.geolocation) { alert("Geolocalización no soportada"); return; }
+
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+
+    const geocoder = new google.maps.Geocoder();
+    const latlng = { lat: lat, lng: lng };
+
+    geocoder.geocode({ location: latlng }, (results, status) => {
+      let direccionTecnico = (status === "OK" && results[0]) ? results[0].formatted_address : "Ubicación no encontrada";
+
+      const hiddenId = "checkout-direccion-" + visitaId;
+      const hiddenLat = "checkout-lat-" + visitaId;
+      const hiddenLng = "checkout-lng-" + visitaId;
+
+      const hDir = document.getElementById(hiddenId);
+      const hLat = document.getElementById(hiddenLat);
+      const hLng = document.getElementById(hiddenLng);
+
+      if (hDir) hDir.value = direccionTecnico;
+      if (hLat) hLat.value = lat;
+      if (hLng) hLng.value = lng;
+
+      fetch(`/visitas-tecnicos/checkout/${visitaId}?lat=${lat}&lng=${lng}&direccion=${encodeURIComponent(direccionTecnico)}`, {
+        method: 'POST'
+      }).then(resp => {
+        if (resp.ok) location.reload();
+        else alert("Error al registrar check-out");
+      }).catch(e => { console.error(e); alert("Error de conexión"); });
+    });
+
+  }, (err) => { alert("No se pudo obtener la ubicación: " + err.message); }, { enableHighAccuracy: true });
+}
+</script>
+
+<script>
+function enviarReporte(visitaId) {
+
+    fetch('/visitas-tecnicos/enviar-reporte/' + visitaId, {
+        method: 'POST'
+    })
+    .then(r => r.text())
+    .then(texto => {
+        if (texto === "ok") {
+            alert("El reporte con PDF fue enviado correctamente al cliente.");
+        } else {
+            alert("Error: " + texto);
+        }
+    })
+    .catch(err => {
+        alert("Fallo al enviar: " + err);
+    });
+}
+</script>
+
+</th:block>
+</th:block>
+
+</html>

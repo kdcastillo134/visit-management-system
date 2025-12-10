@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="sidebar">
+
+<ul class="nav flex-column">
+
+    <!-- Modulos activos para el administrador -->
+    <li class="nav-item" 
+        th:if="${usuarioLogueado != null and usuarioLogueado.rol.nombre == 'ADMIN'}">
+        <a class="nav-link" href="/usuarios">Usuarios</a>
+        <a class="nav-link" href="/visitas">Listado de Visitas</a>
+    </li>
+
+    <!-- Modulos activos para el supervisor -->
+    <li class="nav-item" 
+        th:if="${usuarioLogueado != null and usuarioLogueado.rol.nombre == 'SUPERVISOR'}">
+        <a class="nav-link" href="/clientes">Gestión de Clientes</a>
+        <a class="nav-link" href="/visitas">Listado de Visitas</a>
+        <a class="nav-link" href="/visitas/nueva">Planificar Visitas</a>
+    </li>
+
+    <!-- Modulos activos para el tecnico -->
+    <li class="nav-item"
+        th:if="${usuarioLogueado != null and usuarioLogueado.rol.nombre == 'TECNICO'}">
+        <a class="nav-link" href="/visitas-tecnicos">Mis Visitas</a>
+    </li>
+
+</ul>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title th:text="${cliente.id == null ? 'Nuevo Cliente' : 'Editar Cliente'}"></title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background: #f5f5f5;
+    }
+
+    form {
+      max-width: 650px;
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+      margin: auto;
+    }
+
+    h2 {
+      text-align: center;
+      color: #333;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    input[type="text"],
+    input[type="email"] {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    #map-container {
+      border: 2px solid #ccc;
+      border-radius: 10px;
+      padding: 5px;
+      background: white;
+      box-shadow: 0 1px 8px rgba(0,0,0,0.15);
+      margin-top: 10px;
+    }
+
+    #map {
+      height: 300px;
+      width: 100%;
+      border-radius: 8px;
+    }
+
+    .btn {
+      padding: 8px 15px;
+      border: none;
+      border-radius: 6px;
+      margin-top: 15px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .btn-primary {
+      background-color: #007bff;
+      color: white;
+    }
+
+    .btn-secondary {
+      background-color: #6c757d;
+      color: white;
+      text-decoration: none;
+      padding: 9px 15px;
+      border-radius: 6px;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+    }
+
+    .search-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .search-group input {
+      flex-grow: 1;
+    }
+
+    .error {
+      color: red;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+    <h2 th:text="${cliente.id == null ? 'Nuevo Cliente' : 'Editar Cliente'}"></h2>
+
+  <form th:action="${cliente.id == null} ? @{/clientes/guardar} : @{/clientes/actualizar}" 
+        method="post" 
+        th:object="${cliente}">
+    
+    <input type="hidden" th:field="*{id}" />
+
+    <label>Nombre:</label>
+    <input type="text" th:field="*{nombre}" required />
+
+    <label>Buscar ubicación en mapa:</label>
+    <div class="search-group">
+      <input type="text" id="buscarDireccion" placeholder="Ej. Avenida Reforma, Guatemala" />
+    </div>
+
+    <div id="map-container">
+      <div id="map"></div>
+    </div>
+    
+    <label>Dirección:</label>
+    <input type="text" id="direccion" th:field="*{direccion}" readonly />
+    
+    <label>Latitud:</label>
+    <input type="text" id="latitud" th:field="*{latitud}" readonly />
+
+    <label>Longitud:</label>
+    <input type="text" id="longitud" th:field="*{longitud}" readonly />
+
+    <label>Teléfono:</label>
+    <input type="text" th:field="*{telefono}" />
+
+    <label>Correo:</label>
+    <input type="email" th:field="*{correo}" required />
+
+    <div class="error" th:text="${error}"></div>
+
+    <div style="margin-top: 20px;">
+      <button type="submit" class="btn btn-primary" 
+        th:text="${cliente.id == null ? 'Guardar' : 'Actualizar'}"></button>
+      <a th:href="@{/clientes}" class="btn-secondary">Cancelar</a>
+    </div>
+    </form>
+
+ <script th:src="'https://maps.googleapis.com/maps/api/js?key=' + ${apiKey} + '&libraries=places&callback=initMap'" async defer></script>
+
+  <script>
+    let map, marker, autocomplete, geocoder;
+
+    function initMap() {
+      const guatemala = { lat: 14.6349, lng: -90.5069 };
+      const latInput = document.getElementById("latitud");
+      const lngInput = document.getElementById("longitud");
+      const direccionInput = document.getElementById("direccion");
+      const buscarInput = document.getElementById("buscarDireccion");
+
+      
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: guatemala,
+        zoom: 13,
+      });
+
+      geocoder = new google.maps.Geocoder();
+
+      const lat = parseFloat(latInput.value);
+      const lng = parseFloat(lngInput.value);
+      if (!isNaN(lat) && !isNaN(lng)) {
+        marker = new google.maps.Marker({
+          position: { lat, lng },
+          map: map,
+          draggable: true,
+        });
+        map.setCenter({ lat, lng });
+      } else {
+        marker = new google.maps.Marker({
+          position: guatemala,
+          map: map,
+          draggable: true,
+        });
+      }
+
+      marker.addListener("dragend", function (event) {
+        const position = event.latLng;
+        latInput.value = position.lat().toFixed(7);
+        lngInput.value = position.lng().toFixed(7);
+        obtenerDireccion(position);
+      });
+
+      autocomplete = new google.maps.places.Autocomplete(buscarInput, {
+        componentRestrictions: { country: "gt" },
+        fields: ["geometry", "formatted_address"],
+      });
+
+      autocomplete.addListener("place_changed", function () {
+        const place = autocomplete.getPlace();
+        if (!place.geometry || !place.geometry.location) {
+          alert("No se encontró esa ubicación. Intente nuevamente.");
+          return;
+        }
+
+        const location = place.geometry.location;
+        map.setCenter(location);
+        map.setZoom(15);
+        marker.setPosition(location);
+
+        latInput.value = location.lat().toFixed(7);
+        lngInput.value = location.lng().toFixed(7);
+        direccionInput.value = place.formatted_address;
+      });
+    }
+
+    function obtenerDireccion(latLng) {
+      geocoder.geocode({ location: latLng }, (results, status) => {
+        if (status === "OK" && results[0]) {
+          document.getElementById("direccion").value = results[0].formatted_address;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
+

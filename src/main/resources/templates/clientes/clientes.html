@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{layout/base :: layout(~{::content})}">
+
+<th:block th:fragment="content">
+
+<div class="card p-4">
+
+    <h1>Listado de Clientes</h1>
+
+    <a class="btn btn-primary mb-3" th:href="@{/clientes/nuevo}">➕ Nuevo Cliente</a>
+
+    <table class="table table-bordered table-hover">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Teléfono</th>
+            <th>Acciones</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr th:each="cliente : ${clientes}">
+            <td th:text="${cliente.id}"></td>
+            <td th:text="${cliente.nombre}"></td>
+            <td th:text="${cliente.correo}"></td>
+            <td th:text="${cliente.telefono}"></td>
+            <td>
+                <a class="btn btn-warning btn-sm"
+                   th:href="@{/clientes/editar/{id}(id=${cliente.id})}">Editar</a>
+
+                <a class="btn btn-danger btn-sm"
+                   th:href="@{/clientes/eliminar/{id}(id=${cliente.id})}"
+                   onclick="return confirm('¿Seguro que deseas eliminar este cliente?')">Eliminar</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+</div>
+
+</th:block>
+
+</th:block>
+
+</html>

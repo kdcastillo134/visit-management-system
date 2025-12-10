@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<th:block th:replace="~{layout/base :: layout(~{::content})}">
+
+<th:block th:fragment="content">
+
+<div class="card p-4">
+    <h3 class="card-title mb-3">Crear Usuario</h3>
+
+    <form th:action="@{/usuarios/guardar}" th:object="${usuario}" method="post">
+
+        <div class="mb-3">
+            <label class="form-label">Nombre</label>
+            <input type="text" class="form-control" th:field="*{nombre}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Correo</label>
+            <input type="text" class="form-control" th:field="*{correo}" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Contraseña</label>
+            <input type="password" class="form-control" th:field="*{password}" required>
+        </div>
+        
+        <div class="mb-3">
+            <label class="form-label">Telefono</label>
+            <input type="text" class="form-control" th:field="*{telefono}" required>
+        </div>
+
+        <input type="hidden" th:field="*{rol.id}">
+
+        <div class="mb-3" th:if="${usuario.rol.id == 3}">
+            <label>Supervisor</label>
+            <select class="form-control" th:field="*{supervisor}">
+                <option value="">-- Seleccione --</option>
+                <option th:each="sup : ${supervisores}"
+                        th:value="${sup.id}"
+                        th:text="${sup.nombre}">
+                </option>
+            </select>
+        </div>
+
+        <button class="btn btn-success">Guardar</button>
+        <a href="/usuarios" class="btn btn-secondary">Cancelar</a>
+    </form>
+
+</div>
+
+</th:block>
+
+</th:block>
+
+</html>
