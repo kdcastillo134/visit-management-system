@@ -4,6 +4,7 @@ Skynet es un sistema web diseñado para administrar visitas técnicas, supervisi
 Incluye autenticación por roles, mapas interactivos y un panel administrativo completo.
 
 **Características principales:**
+
 **Autenticación y Roles**
 -Administrador: gestión de usuarios, creacion de supervisores y técnicos.
 -Supervisor: control y asignacion de visitas a sus técnicos.
@@ -20,6 +21,7 @@ Incluye autenticación por roles, mapas interactivos y un panel administrativo c
 -Registro de horas y coordenadas de check-in y check-out.
 
 **Tecnologías Utilizadas:**
+
 **Backend**
 Java + Spring Boot
 Spring MVC
@@ -32,4 +34,5 @@ AdminLTE / Bootstrap
 Google Maps API
 
 **Base de Datos**
+
 MySQL
